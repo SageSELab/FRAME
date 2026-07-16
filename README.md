@@ -121,9 +121,6 @@ the dumps). See the caveat in **[DATA.md](DATA.md)**.
    python3 t_test.py
    ```
 
-> **TODO (authors):** map each paper table/figure to the exact command + input
-> dump that produces it, and pin the dataset source(s) in DATA.md.
-
 ---
 
 ## Data
