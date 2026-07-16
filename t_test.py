@@ -2,8 +2,10 @@
 import scipy.stats as stats
 import csv
 
-csv_source = ""
-csv_test   = ""
+import config
+
+csv_source = config.TTEST_SOURCE_CSV
+csv_test   = config.TTEST_TEST_CSV
 
 source_mrr = []
 source_k1 = []

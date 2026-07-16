@@ -29,6 +29,8 @@ from sklearn.preprocessing import StandardScaler
 from transformers import BertModel, BertTokenizer
 import warnings
 
+import config
+
 foobar = importlib.import_module("detectors.Visual.UIED-master.run_single")
 pre = importlib.import_module("detectors.Visual.UIED-master.detect_compo.lib_ip.ip_preprocessing")
 draw = importlib.import_module("detectors.Visual.UIED-master.detect_compo.lib_ip.ip_draw")
@@ -41,7 +43,7 @@ Congfig = importlib.import_module("detectors.Visual.UIED-master.config.CONFIG_UI
 # Suppress all warnings
 warnings.filterwarnings("ignore")
 # os.chdir("")
-uiedDir = "./detectors/Visual/UIED-master/data/output/ip"
+uiedDir = config.UIED_OUTPUT_DIR
 
 def runUIED(image):
     foobar.runSingle(image)

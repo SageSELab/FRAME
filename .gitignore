@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# UIED runtime detection output (regenerated on every run)
+detectors/Visual/UIED-master/data/output/
+
+# Pipeline outputs
+results/
+
+# Editor / OS cruft
+*.swp
+.idea/
+.vscode/
+
+# NOTE: the large rips_*.csv embedding dumps, FRAME.pdf, and the sample
+# screenshots/ ARE intentionally tracked — they are part of the artifact.

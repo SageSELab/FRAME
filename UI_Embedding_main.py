@@ -19,14 +19,13 @@ ip = importlib.import_module("detectors.Visual.UIED-master.detect_compo.ip_regio
 Congfig = importlib.import_module("detectors.Visual.UIED-master.config.CONFIG_UIED")
 
 from UIEDComp import runUIED
-from imageEmbedding import bigImageEmbedding, smallImageEmbeddings, get_midpoint
+from imageEmbedding import bigImageEmbedding, get_midpoint
 from textEmbedding import makeTextEmbedding
 from graphCreation import makeGraph, getConnections
 from embeddingConsolidation import makePoints, compute_centroid, concatenate_embeddings, average_lists
+import config
 
 warnings.filterwarnings("ignore")
-# os.chdir("")
-uiedDir = ""
 
 
 def get_degree (adj):
@@ -126,21 +125,10 @@ def makeEmbedding(image, embeddingType):
 
 
 if __name__ == '__main__':
-#   # data_folder = './Data'
-#   # print("===== Getting Data Files =====")
-#   # files = []
-#   # for root, dirs, files_in_dir in os.walk(data_folder):
-#   #   for file_name in files_in_dir:
-#   #       files.append(os.path.join(root, file_name[:-4]))
-
-
-#   # for i in range(0, len(files), 2):
-#   #   if "DS_S" not in files[i]:
-#   #       image = files[i] + ".png"
-#   #       #print(image)
-#   #       makeEmbedding(image, 'regular') 
+    # Embed a single screenshot (path set in config.INPUT_SCREENSHOT) and
+    # report the embedding dimensionality plus wall-clock time.
     start_time = time.time()
-    print(len(makeEmbedding("", 'regular')))
+    print(len(makeEmbedding(config.INPUT_SCREENSHOT, 'regular')))
     end_time = time.time()
     elapsed_time = end_time - start_time
     print(f"Time Elapsed: {elapsed_time} seconds")

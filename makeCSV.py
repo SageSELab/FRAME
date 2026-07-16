@@ -1,16 +1,17 @@
 import csv
 from UI_Embedding_main import *
+import config
 import time
 start_time = time.time()
 testEmbeds = []
 trainEmbeds = []
-csv_file_path = ""
+csv_file_path = config.EMBEDDING_INDEX_CSV
 totalCtr = 0
 
 
 ErrorCounter = 0
 
-with open("rips_avgustdata.csv", "w", newline="") as csvfile:
+with open(config.EMBEDDINGS_OUTPUT_CSV, "w", newline="") as csvfile:
     csv_writer = csv.writer(csvfile)
     csv_writer.writerow(["File Path", "Directory Name", "Testing", "embedding"])
     

@@ -85,32 +85,6 @@ def bigImageEmbedding(image):
     return big_image_embedding
     
 
-def smallImageEmbeddings(allBoxes, image):
-    points = []
-    midpoints = []
-    for i in allBoxes:
-        # Load and preprocess the image
-        image = Image.open(image)
-
-        cropped = image.crop(i)
-        image_input = preprocess(cropped).unsqueeze(0).to(device)
-
-        with torch.no_grad():
-            image_features = model.encode_image(image_input)
-            #text_features = model.encode_text(text_inputs)
-
-        image_embedding = image_features[0].cpu().numpy()
-        points.append(tuple(image_embedding))
-        midpoints.append(get_midpoint(i))
-
-    if jsonPath != "" and imagePath != "":  
-        #print("deleted images") 
-        os.remove(jsonPath)
-        os.remove(imagePath)
-    print(len(points))
-    print(len(midpoints))
-
-
 def get_midpoint(bounding_box):
     x_min, y_min, x_max, y_max = bounding_box
     mid_x = (x_min + x_max) / 2

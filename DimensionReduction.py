@@ -3,26 +3,12 @@ from sklearn.decomposition import PCA
 import csv
 import warnings
 
+import config
+from utils import makeList
+
 # Ignore all warnings
 warnings.filterwarnings("ignore")
 
-def makeList(inlst):
-    strLst = str(inlst)
-    strLst = strLst.strip('tensor(')
-    strLst = strLst.strip(')')
-    strLst = strLst.strip('(')
-    strLst = strLst.split(' ')
-    embed = []
-    for i in strLst:
-        if len(i)>2:
-            number = i.strip('\n')
-            number = number.strip(', ')
-            number = number.strip('[')
-            number = number.strip(']')
-            if len(number) > 2:
-                add = float(number)
-                embed.append(add)
-    return embed
 def normalPCA(csvFile):
     # Example embeddings (original data)
     allEmbeddings = []
@@ -70,5 +56,5 @@ def lle(csvFile):
 
 
 
-csvFile = ""
+csvFile = config.EMBEDDINGS_CSV
 lle(csvFile)

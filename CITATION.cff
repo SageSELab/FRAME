@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software or the FRAME replication package, please cite the paper below."
+title: "FRAME: <full paper title — TODO confirm>"
+abstract: "Replication package for the FRAME paper (ICSME 2026): a pipeline that fuses visual (CLIP), textual (BERT/OCR), and graph-topological features into a single UI screenshot embedding for screen retrieval."
+type: software
+# TODO: confirm the complete, ordered author list and affiliations before release.
+authors:
+  - family-names: "Krishna Vajjala"
+    given-names: "Arun"
+  - family-names: "Moran"
+    given-names: "Kevin"
+repository-code: "https://github.com/<org>/<repo>"   # TODO: set public URL
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "FRAME: <full paper title — TODO confirm>"
+  year: 2026
+  collection-title: "Proceedings of the IEEE International Conference on Software Maintenance and Evolution (ICSME)"
+  conference:
+    name: "IEEE International Conference on Software Maintenance and Evolution (ICSME 2026)"
+  # doi: "TODO"
+  authors:
+    - family-names: "Krishna Vajjala"
+      given-names: "Arun"
+    - family-names: "Moran"
+      given-names: "Kevin"

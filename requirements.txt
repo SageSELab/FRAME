@@ -1,6 +1,9 @@
 certifi==2023.7.22
 charset-normalizer==3.2.0
-clip==1.0
+# NOTE: the code uses OpenAI CLIP (clip.load("ViT-B/32")), which is NOT the
+# PyPI package named "clip". Install it from source instead of `clip==1.0`.
+# Pinned to the commit verified with this package.
+clip @ git+https://github.com/openai/CLIP.git@d05afc436d78f1c48dc0dbf8e5980a9d471f35f6
 contourpy==1.2.0
 cycler==0.12.1
 filelock==3.12.4

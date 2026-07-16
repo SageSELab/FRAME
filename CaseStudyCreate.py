@@ -1,5 +1,7 @@
 import csv
+import os
 import pandas as pd
+import config
 def calculate_average(dictionary):
     average_dict = {}
     for key, value in dictionary.items():
@@ -8,7 +10,7 @@ def calculate_average(dictionary):
         average_dict[key] = round(average,4)
     return average_dict
 
-csv_file_path = ""
+csv_file_path = config.METRICS_INPUT_CSV
 
 hit1Dict = {}
 hit5Dict = {}
@@ -69,4 +71,5 @@ df4 = pd.DataFrame(list(k10_avg.items()), columns=['Screen Type', 'Hits@10'])
 df_concatenated = pd.concat([df1, df2['Hits@1'], df3['Hits@5'], df4['Hits@10']], axis=1)
 
 # Write to CSV
-df_concatenated.to_csv('', index=False)
+os.makedirs(os.path.dirname(config.METRICS_OUTPUT_CSV), exist_ok=True)
+df_concatenated.to_csv(config.METRICS_OUTPUT_CSV, index=False)
