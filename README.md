@@ -191,40 +191,23 @@ input file.
 
 ---
 
-## Reproducing the paper
+## Legacy scripts (old rips_*.csv format)
 
-The retrieval results run as a pipeline against your own local dataset copy —
-no embedding dumps are committed to the repo (see **[DATA.md](DATA.md)**).
+`makeCSV.py`, `embeddingsimilarity.py`, `CaseStudyCreate.py`, and `t_test.py`
+predate the `FrameData/` CLI flags above and operate on the older 4-column
+`File Path, Directory Name, Testing (train/test), embedding` CSV format (see
+**[DATA.md](DATA.md)**) instead of the `File Path, Label, embedding` format
+used by `--bulk-process` / `--baseline-process`. They're kept for anyone
+reproducing results from that older format, but for new work use the flags
+documented above (`--bulk-process`, `--baseline-process`,
+`--cluster-embeddings`, `--retrieval-evals`) instead.
 
-1. **Generate embeddings** from a dataset index CSV
-   (`config.EMBEDDING_INDEX_CSV` → `config.EMBEDDINGS_OUTPUT_CSV`):
-   ```bash
-   python3 makeCSV.py
-   ```
-   Or use the `FrameData/` workflow instead: `--bulk-process` /
-   `--baseline-process` (see above and **[DATA.md](DATA.md)**).
-
-2. **Run retrieval evaluation** (`config.EMBEDDINGS_CSV` →
-   `config.RESULTS_OUTPUT_CSV`); prints MRR and Hits@{1,5,10}:
-   ```bash
-   python3 embeddingsimilarity.py
-   ```
-   Or, for a `FrameData/*_embeddings.csv` (no train/test split column):
-   ```bash
-   python3 UI_Embedding_main.py --retrieval-evals FrameData/aurora_embeddings.csv
-   ```
-
-3. **Aggregate metrics by screen type** (`config.METRICS_INPUT_CSV` →
-   `config.METRICS_OUTPUT_CSV`):
-   ```bash
-   python3 CaseStudyCreate.py
-   ```
-
-4. **Significance testing** between two result CSVs (paired t-test over
-   MRR / Hits@K):
-   ```bash
-   python3 t_test.py
-   ```
+```bash
+python3 makeCSV.py             # dataset index CSV -> per-screen embeddings CSV
+python3 embeddingsimilarity.py # train/test retrieval eval -> MRR / Hits@{1,5,10}
+python3 CaseStudyCreate.py     # aggregate those results by screen type
+python3 t_test.py              # paired significance test between two result CSVs
+```
 
 ---
 
