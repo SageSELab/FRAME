@@ -109,14 +109,85 @@ Flags:
 - `--output PATH` — write the embedding as a JSON list of floats.
 
 ### Bulk-process a dataset (FrameData/)
-Populate `FrameData/` locally per **[DATA.md](DATA.md)**, then:
-```bash
-python3 UI_Embedding_main.py --bulk-process aurora avgust enrico
-python3 UI_Embedding_main.py --baseline-process aurora,enrico bert,clip,blip
-python3 UI_Embedding_main.py --cluster-embeddings aurora
-python3 UI_Embedding_main.py --retrieval-evals FrameData/aurora_embeddings.csv
+
+For running FRAME (and baselines) over a whole labeled dataset instead of one
+screenshot at a time. All of this lives under a local `FrameData/` directory,
+which is **not committed** to the repo (see `.gitignore`) — you populate it
+yourself.
+
+**1. Place your data.** Create `FrameData/` at the repo root with one
+subfolder of images and one labels CSV per dataset:
+
 ```
-See **[DATA.md](DATA.md)** for what each flag reads/writes.
+FrameData/
+├── AURORA/                 # screenshots (any nesting is fine)
+│   └── *.jpg
+├── aurora_labels.csv       # header: File Path,Label
+├── Avgust/
+│   └── *.jpg
+├── avgust_labels.csv
+├── Enrico/
+│   └── *.jpg
+└── enrico_labels.csv
+```
+
+Each `*_labels.csv` has exactly two columns, `File Path` and `Label`, where
+`File Path` is **relative to `FrameData/`** (e.g. `AURORA/foo.jpg`), so the
+CSVs stay portable across machines. `config.py`'s `FRAME_DATA_DIR` and
+`AURORA_LABELS_CSV` / `AVGUST_LABELS_CSV` / `ENRICO_LABELS_CSV` point at these
+by default — override them (path or env var) if your data lives elsewhere or
+under different dataset names. See **[DATA.md](DATA.md)** for dataset details
+and provenance.
+
+**2. Generate embeddings** for one or more datasets with `--bulk-process`.
+Runs FRAME's full pipeline (CLIP + OCR/BERT + graph propagation + Rips-complex
+consolidation) on every row of a dataset's labels CSV:
+```bash
+python3 UI_Embedding_main.py --bulk-process aurora
+python3 UI_Embedding_main.py --bulk-process aurora avgust enrico   # multiple at once
+python3 UI_Embedding_main.py --bulk-process aurora --pca           # also PCA-reduce
+```
+Writes `FrameData/<dataset>_embeddings.csv` (`File Path, Label, embedding`).
+Skips (and logs) any image that fails to embed rather than aborting the run.
+
+**3. Generate baseline embeddings** for the paper's retrieval baselines (CLIP,
+BERT-on-OCR-text, BLIP — full-screen, no FRAME preprocessing) with
+`--baseline-process DATASETS ALGOS`. Both arguments are comma-separated lists;
+every dataset is run against every algorithm:
+```bash
+python3 UI_Embedding_main.py --baseline-process aurora bert
+python3 UI_Embedding_main.py --baseline-process aurora,enrico bert,clip,blip
+```
+Writes `FrameData/<dataset>_<algo>_baseline_embeddings.csv` (`File Path, Label,
+embedding`) per dataset/algo combination.
+
+**4. Cluster embeddings** against ground-truth labels with
+`--cluster-embeddings`. Requires `--bulk-process` to have already been run for
+that dataset (reads its `_embeddings.csv`):
+```bash
+python3 UI_Embedding_main.py --cluster-embeddings aurora avgust enrico
+```
+KMeans-clusters the embeddings (k = number of unique labels by default,
+override via `config.CLUSTER_N_CLUSTERS`) and prints/writes external metrics
+(clustering accuracy, ARI, NMI, AMI, Fowlkes-Mallows, homogeneity,
+completeness, V-measure, purity) and internal metrics (SSE, silhouette,
+Davies-Bouldin, Calinski-Harabasz). Writes
+`FrameData/<dataset>_cluster_results.csv` (per-image cluster assignment) and
+`FrameData/<dataset>_cluster_metrics.csv` (the metrics above).
+
+**5. Evaluate retrieval (MRR / Hits@K)** on any embeddings CSV — FRAME's own
+(`--bulk-process` output) or a baseline's (`--baseline-process` output) — with
+`--retrieval-evals`:
+```bash
+python3 UI_Embedding_main.py --retrieval-evals FrameData/aurora_embeddings.csv
+python3 UI_Embedding_main.py --retrieval-evals FrameData/aurora_bert_baseline_embeddings.csv
+```
+Since these CSVs have no train/test split column, this does a leave-one-out
+evaluation: each screen is used once as the query against every other screen
+in the file, scored by cosine similarity, and checked for a same-label match.
+Prints MRR and Hits@{1,5,10} and writes `<path>_retrieval_results.csv`
+(per-query rows) and `<path>_retrieval_metrics.csv` (summary) next to the
+input file.
 
 ---
 
