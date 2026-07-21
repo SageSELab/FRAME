@@ -25,5 +25,18 @@ results/
 .idea/
 .vscode/
 
-# NOTE: the large rips_*.csv embedding dumps, FRAME.pdf, and the sample
-# screenshots/ ARE intentionally tracked — they are part of the artifact.
+# FrameData/ (bulk-processing datasets + generated embeddings/cluster/
+# retrieval CSVs) is large and machine-specific -- point config.py at your
+# own copy instead of committing it. See DATA.md.
+FrameData/
+
+# Old precomputed rips_*.csv dumps and their fitted PCA transform predate the
+# paper-aligned pipeline and are no longer part of this repo (moved out, see
+# DATA.md) -- ignored here in case they get regenerated locally.
+rips_*.csv
+bigrips_*.csv
+pca_transformation_matrix.npy
+pca_mean.npy
+
+# NOTE: the sample screenshots/ IS intentionally tracked — it's part of the
+# artifact (used by the single-image demo and run_all.sh smoke test).

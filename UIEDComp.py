@@ -79,6 +79,11 @@ def getBoxes(json_path):
 
     allBoxDict = {}
 
+    # Minimum accessible interactive icon size per Google's Accessibility
+    # Guidelines (48x48px) -- filters out small elements that would dilute
+    # the learned UI component relationships.
+    MIN_COMPONENT_SIZE = 48
+
     for compo in compos:
         column_min = compo["column_min"]
         row_min = compo["row_min"]
@@ -86,9 +91,9 @@ def getBoxes(json_path):
         row_max = compo["row_max"]
         # Extract the region of interest from the image
         box = (column_min, row_min, column_max, row_max)
+        if (column_max - column_min) < MIN_COMPONENT_SIZE or (row_max - row_min) < MIN_COMPONENT_SIZE:
+            continue
         boxArea = calculate_box_area(box)
-        # if boxArea > 500:
-        #     allBoxes.append(box)
         allBoxDict[tuple(box)] = boxArea
 
     # Sort the dictionary items by values in descending order

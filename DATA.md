@@ -1,61 +1,75 @@
 # Data Dictionary
 
-This package ships four precomputed embedding dumps at the repo root. Each is a
-CSV with **one row per UI screenshot** and the following columns:
+## Current workflow: FrameData/
 
-| Col | Header           | Description                                                        |
-|-----|------------------|--------------------------------------------------------------------|
-| 0   | `File Path`      | Absolute path to the source screenshot (see caveat below).         |
-| 1   | `Directory Name` | Ground-truth screen-type label (e.g. `Settings screen`).           |
-| 2   | `Testing`        | Split for retrieval evaluation: `train` or `test`.                 |
-| 3   | `embedding`      | The screen embedding, serialized as a stringified list of floats.  |
+The active dataset workflow is `FrameData/`, populated locally (not committed —
+see `.gitignore`) with three sub-folders and matching label CSVs:
 
-## The dumps
+```
+FrameData/
+├── AURORA/               screenshots
+├── aurora_labels.csv     File Path, Label (path relative to FrameData/)
+├── Avgust/
+├── avgust_labels.csv
+├── Enrico/
+└── enrico_labels.csv
+```
 
-| File                          | Size | Rows | Dataset | Variant / notes |
-|-------------------------------|------|------|---------|-----------------|
-| `rips_ricodata.csv`           | 44 MB | 1369 | RICO (LabeledRICO) | Base FRAME embedding. |
-| `rips_bigclipbw_ricodata.csv` | 44 MB | 1369 | RICO (LabeledRICO) | "big-CLIP, black/white" full-screen variant. **Default** input for the retrieval evaluation (`config.EMBEDDINGS_CSV`). |
-| `bigrips_ricodata.csv`        | 71 MB | 1369 | RICO (LabeledRICO) | Larger / higher-dimensional embedding variant. |
-| `rips_avgustdata.csv`         | 64 MB | 1006 | Avgust | Cross-dataset generalization set. |
+Point `config.py`'s `FRAME_DATA_DIR` / `*_LABELS_CSV` vars at your own copy if
+it lives elsewhere. From there:
 
-> **TODO (authors):** confirm exactly which dump backs which table/figure in the
-> paper, and spell out how the three RICO variants differ (embedding dimensions,
-> preprocessing) so reviewers can map each result.
+- `python3 UI_Embedding_main.py --bulk-process {aurora,avgust,enrico}` — FRAME
+  embeddings for every screen in a dataset → `FrameData/<dataset>_embeddings.csv`
+  (`File Path, Label, embedding`).
+- `python3 UI_Embedding_main.py --baseline-process <datasets> <algos>` — CLIP /
+  BERT / BLIP baseline embeddings (comma-separated dataset and algo lists) →
+  `FrameData/<dataset>_<algo>_baseline_embeddings.csv`.
+- `python3 UI_Embedding_main.py --cluster-embeddings {aurora,avgust,enrico}` —
+  KMeans-cluster a dataset's `_embeddings.csv` against ground truth →
+  `FrameData/<dataset>_cluster_results.csv` + `_cluster_metrics.csv`.
+- `python3 UI_Embedding_main.py --retrieval-evals <path/to/_embeddings.csv>` —
+  MRR + Hits@{1,5,10} via leave-one-out cosine-similarity retrieval over the
+  whole file → `<path>_retrieval_results.csv` + `_retrieval_metrics.csv`.
 
 ## Datasets
 
-- **RICO** — the labeled RICO screen-type subset. 1369 screens across 21 screen
-  types (`Catalog screen`, `Pop up menu`, `Settings screen`, `Onboarding screen`,
-  `Home menu screen`, …), split 1225 train / 144 test.
-  RICO project: <https://interactionmining.org/rico>
+- **RICO / AURORA (LabeledRICO)** — 1369 screens across 21 screen types
+  (`Catalog screen`, `Pop up menu`, `Settings screen`, `Onboarding screen`,
+  `Home menu screen`, …). RICO project: <https://interactionmining.org/rico>
 - **Avgust** — mobile app usage-scenario screens used as a cross-dataset check.
   <!-- TODO: add the Avgust dataset citation / URL. -->
-- **AURORA** — <!-- TODO: describe AURORA and add its citation / URL. -->
+- **Enrico** — screens labeled by UI design topic (`design_topics.csv`).
+  <!-- TODO: add the Enrico dataset citation / URL. -->
 
-Datasets live in-repo under `data/` — see [data/README.md](data/README.md) for
-the expected layout and the `config.py` roots
-(`RICO_DATA_DIR`, `AVGUST_DATA_DIR`, `AURORA_DATA_DIR`, `LABELED_DATA_DIR`).
+## Legacy rips_*.csv dumps (removed from the repo)
 
-## Absolute paths in the dumps — handled via remap
-
-The `File Path` column contains **absolute paths from the machine that generated
-the dumps** (e.g. `/Users/<author>/.../LabeledRICO/...`), and
-`embeddingsimilarity.py` re-opens each image at evaluation time
-(`bigImageEmbedding` overwrites the first 512 dims of the stored embedding). To
-make this portable, the evaluation now rewrites those stored paths onto the local
-dataset roots via `utils.remap_dataset_path()` and `config.DATASET_PATH_MAP`.
-
-**To reproduce the retrieval numbers:**
-1. Put each dataset under `data/` (or point the `*_DATA_DIR` config vars
-   elsewhere).
-2. Make sure the segment strings in `config.DATASET_PATH_MAP` match the directory
-   names as they appear in the dumps (e.g. `LabeledRICO`, `avgust`, `AURORA`).
-3. Run `python3 embeddingsimilarity.py`.
-
-Alternatively, regenerate the dumps from your own index with `makeCSV.py` so the
-`File Path` values are already local (this also removes the leaked author prefix
-from the data).
+Earlier versions of this repo shipped four precomputed embedding dumps
+(`rips_ricodata.csv`, `rips_bigclipbw_ricodata.csv`, `bigrips_ricodata.csv`,
+`rips_avgustdata.csv`) plus a fitted `pca_transformation_matrix.npy`/
+`pca_mean.npy`. These predated the pipeline being aligned with the paper's
+described algorithm (Rips-complex/ATE weighting, 300px Manhattan-distance graph
+edges, 48x48px minimum component size, cleaned OCR text, 2x greyscale contrast
+— see git history for `graphCreation.py`, `UIEDComp.py`, `textEmbedding.py`,
+`imageEmbedding.py`, `embeddingConsolidation.py`, `embeddingsimilarity.py`) and
+stored absolute paths from the machine that generated them. They've been moved
+out of the repo to keep it lean; regenerate paper-exact embeddings via
+`--bulk-process` (FrameData workflow above) or `makeCSV.py`/`embeddingsimilarity.py`
+(legacy `config.EMBEDDING_INDEX_CSV` / `config.EMBEDDINGS_CSV` workflow, still
+present for reference) against your own dataset copy.
 
 The single-screenshot demo (`UI_Embedding_main.py`) and the `run_all.sh` smoke
-test do **not** need the datasets — they run on the bundled `screenshots/`.
+test do **not** need any dataset — they run on the bundled `screenshots/`.
+
+## PCA transform
+
+Per the paper (Sec. II-E), PCA is fit **once** on the training split of a
+dataset's 1,792-dim embeddings, and that fitted transform is reused (via a dot
+product) to reduce any future embedding to 116 dims without refitting PCA.
+`embeddingsimilarity.getEverything()` does this: it calls `fit_and_save_pca()`
+on the train split, which writes `pca_transformation_matrix.npy` (components)
+and `pca_mean.npy` (mean) at the paths in `config.PCA_MATRIX_PATH` /
+`config.PCA_MEAN_PATH`. `UI_Embedding_main.py --image ... --pca` and
+`embeddingsimilarity.dimensionReduction()` both read those files to project new
+embeddings into the same 116-dim space. These files are regenerated locally
+(not committed) — run `embeddingsimilarity.py` against your own dataset to
+produce them before using `--pca`.

@@ -28,8 +28,9 @@ def makeGraph(points, midpoints, textEmbeddings):
         G.add_node(tuple(midpoints[i]), pos=tuple(midpoints[i]), imageembedding=points[i], textembedding=textEmbeddings[i])  # 'pos' attribute stores the 2D point
         #G.add_node("Point:" + str(count), pos=tuple(midpoints[i]))  # 'pos' attribute stores the 2D point
 
-    # Define a connection criterion (for example, connecting all points within a certain distance)
-    threshold_distance = 200  # Change this threshold as needed
+    # Connect components within 300px of each other (Manhattan distance), per
+    # the paper's grid-search on a RICO development set for 1080x1920 screens.
+    threshold_distance = 300
 
     edgeLengths = []
 
@@ -37,7 +38,9 @@ def makeGraph(points, midpoints, textEmbeddings):
     for node1 in G.nodes():
         for node2 in G.nodes():
             if node1 != node2:
-                distance = np.linalg.norm(np.array(G.nodes[node1]['pos']) - np.array(G.nodes[node2]['pos']))
+                pos1 = np.array(G.nodes[node1]['pos'])
+                pos2 = np.array(G.nodes[node2]['pos'])
+                distance = np.sum(np.abs(pos1 - pos2))
                 edgeLengths.append(distance)
                 if distance <= threshold_distance and distance > 0:
                     G.add_edge(node1, node2, weight = float(100/distance))

@@ -14,6 +14,7 @@ from PIL import Image, ImageEnhance, ImageOps, ImageFilter
 
 import config
 from utils import makeList, remap_dataset_path
+from imageEmbedding import bigImageEmbedding
 
 def normalize_embedding(embedding_list):
     from sklearn.preprocessing import normalize
@@ -94,17 +95,28 @@ def avgVal(lst):
     return average
 
 def dimensionReduction(inList):
-    transformation_matrix_list = np.load(config.PCA_MATRIX_PATH)
+    """Apply FRAME's fixed PCA transform (fit once on a training split, see
+    `fit_and_save_pca`) to a new 1,792-dim embedding via dot product, so future
+    embeddings reduce to the paper's 116 dims without refitting PCA."""
+    transformation_matrix = np.load(config.PCA_MATRIX_PATH)
+    mean = np.load(config.PCA_MEAN_PATH)
 
-    #we need 140 rows, 1792 columns
     X_new = np.array(inList)
-    # print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
-    # print(len(transformation_matrix_list))
-    # print(len(transformation_matrix_list[0]))
-    # print(len(inList))
-    # print(len(X_new))
-    X_transformed = np.dot(X_new, np.array(transformation_matrix_list).T)
+    X_transformed = np.dot(X_new - mean, transformation_matrix.T)
     return X_transformed
+
+
+def fit_and_save_pca(train_embeddings, components):
+    """Fit PCA on the training split ONLY (per the paper: 'PCA applied to the
+    training splits of our ... datasets'), then persist its transformation
+    matrix + mean so later embeddings can be reduced via `dimensionReduction`
+    without ever refitting PCA."""
+    from sklearn.decomposition import PCA
+    pca = PCA(n_components=components, svd_solver='full', power_iteration_normalizer="QR")
+    pca.fit(np.array(train_embeddings))
+    np.save(config.PCA_MATRIX_PATH, pca.components_)
+    np.save(config.PCA_MEAN_PATH, pca.mean_)
+    return pca
 
 def kernel_pca(embeddings, n_components=2):
     from sklearn.decomposition import KernelPCA
@@ -162,49 +174,6 @@ def replace_embedding(embedding, replacement_embedding):
     embedding[:512] = replacement_embedding[:512]
     return embedding
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
-model, preprocess = clip.load("ViT-B/32", device=device)
-
-def bigImageEmbedding(image):
-    bigimage = Image.open(image)
-    
-    # Enhance contrast
-    enhancer = ImageEnhance.Contrast(bigimage)
-    enhanced_image = enhancer.enhance(2.625)
-    
-    # Convert to grayscale
-    #grayscale_image = ImageOps.grayscale(enhanced_image)
-    #inverted_img = ImageOps.invert(grayscale_image)
-    
-    # hist = grayscale_image.histogram()
-    # most_common_color_index = np.argmax(hist)
-    
-    # # Get the most common color value
-    # most_common_color_value = most_common_color_index // 256
-    
-    # # Create a mask identifying pixels with the most common color
-    # mask = np.array(grayscale_image) == most_common_color_value
-    
-    # # Apply the mask to the original image to delete those pixels
-    # img_array = np.array(bigimage)
-    # img_array[mask] = [57, 255, 20] 
-
-    # Convert the modified array back to an image
-    #modified_img = Image.fromarray(img_array)
-
-    # Apply Gaussian blur
-
-    #smoothed_image = grayscale_image.filter(ImageFilter.SMOOTH)
-
-    #rank_filtered_image = grayscale_image.filter(ImageFilter.RankFilter(size=3, rank=3))
-    
-    with torch.no_grad():
-        big_image_features = model.encode_image(preprocess(enhanced_image).unsqueeze(0).to(device))
-    
-    big_image_embedding = big_image_features[0].cpu().numpy()
-    
-    return big_image_embedding
-
 def spectralEmbedding(embeddings, componenets):
     from sklearn.manifold import SpectralEmbedding
     embedding = SpectralEmbedding(n_components=componenets, affinity="rbf")
@@ -249,9 +218,13 @@ def getEverything(pcaNumber):
                     allEmbeds.append(newEmbed)
             rowCount += 1
     components = pcaNumber
-    allEmbeds = [inner_list[512:] for inner_list in allEmbeds]
-    #allEmbeds = [inner_list[:512] + [0.45 * value for value in inner_list[512:1024]]  + inner_list[-768:] for inner_list in allEmbeds]
-    allEmbeds = normalPCA(allEmbeds, components)
+    # Fit PCA on the training split only (paper Sec. II-E), persist its
+    # transform, then reduce every embedding (train + test) via that fixed
+    # transform -- the full 1,792-dim embedding (full-screen CLIP + graph
+    # centroid), not just the graph-centroid tail.
+    train_embeds_full = [allEmbeds[i] for i in range(len(allEmbeds)) if allEmbedstt[i] == "train"]
+    fit_and_save_pca(train_embeds_full, components)
+    allEmbeds = dimensionReduction(allEmbeds)
     print(len(allEmbeds[0]))
     print("Components PCA: ", components)
     for i in range(len(allEmbeds)):

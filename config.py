@@ -62,6 +62,21 @@ DATASET_PATH_MAP = [
 ]
 
 # ---------------------------------------------------------------------------
+# FrameData — bulk-embedding datasets (UI_Embedding_main.py --bulk-process)
+# ---------------------------------------------------------------------------
+# FrameData/<Dataset>/ holds the raw screenshots; the *_LABELS_CSV files hold
+# two columns (File Path, Label), with File Path relative to FRAME_DATA_DIR.
+FRAME_DATA_DIR = _path("FRAME_DATA_DIR", "FrameData")
+AURORA_LABELS_CSV = _path("AURORA_LABELS_CSV", "FrameData/aurora_labels.csv")
+AVGUST_LABELS_CSV = _path("AVGUST_LABELS_CSV", "FrameData/avgust_labels.csv")
+ENRICO_LABELS_CSV = _path("ENRICO_LABELS_CSV", "FrameData/enrico_labels.csv")
+
+# --cluster-embeddings reads FrameData/<dataset>_embeddings.csv (written by
+# --bulk-process) and writes FrameData/<dataset>_cluster_results.csv +
+# FrameData/<dataset>_cluster_metrics.csv.
+CLUSTER_N_CLUSTERS = _val("CLUSTER_N_CLUSTERS", 0)  # 0 => one cluster per unique label
+
+# ---------------------------------------------------------------------------
 # UIED element detector
 # ---------------------------------------------------------------------------
 # Directory where the vendored UIED tool writes its per-screen detection output
@@ -91,9 +106,8 @@ EMBEDDINGS_OUTPUT_CSV = _path("EMBEDDINGS_OUTPUT_CSV", "rips_avgustdata.csv")
 # ---------------------------------------------------------------------------
 # Retrieval evaluation (embeddingsimilarity.py)
 # ---------------------------------------------------------------------------
-# Precomputed embeddings CSV consumed by getEverything(). Defaults to the
-# committed dump used for the paper's main results. See DATA.md for the full
-# list of bundled rips_*.csv variants.
+# Precomputed embeddings CSV consumed by getEverything(). Not bundled in the
+# repo — point this at your own dump (see DATA.md for how to regenerate one).
 EMBEDDINGS_CSV = _path("EMBEDDINGS_CSV", "rips_bigclipbw_ricodata.csv")
 
 # Per-screen retrieval results (MRR / Hits@K rows) written by getEverything().
@@ -103,9 +117,13 @@ RESULTS_OUTPUT_CSV = _path("RESULTS_OUTPUT_CSV", "results/retrieval_results.csv"
 # (Paper sweep found 109, 116, 117 best; 116 used for the reported results.)
 PCA_COMPONENTS = _val("PCA_COMPONENTS", 116)
 
-# Precomputed PCA transformation matrix (140 x 1792) used by the optional
-# dimensionReduction() helper. Extracted from the former inline literal.
+# PCA is fit ONCE on the training split of the 1,792-dim embeddings (per the
+# paper) and its transformation matrix + mean are persisted here, so future
+# embeddings are reduced via a dot product instead of refitting PCA.
+# `embeddingsimilarity.fit_and_save_pca` (re)writes both files on each run of
+# `getEverything()`; `dimensionReduction` reads them to transform new embeddings.
 PCA_MATRIX_PATH = _path("PCA_MATRIX_PATH", "pca_transformation_matrix.npy")
+PCA_MEAN_PATH = _path("PCA_MEAN_PATH", "pca_mean.npy")
 
 # ---------------------------------------------------------------------------
 # Metric aggregation (CaseStudyCreate.py)

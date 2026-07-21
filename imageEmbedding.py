@@ -46,42 +46,19 @@ model, preprocess = clip.load("ViT-B/32", device=device)
 
 def bigImageEmbedding(image):
     bigimage = Image.open(image)
-    
-    # Enhance contrast
-    enhancer = ImageEnhance.Contrast(bigimage)
-    enhanced_image = enhancer.enhance(2.625)
-    
-    # Convert to grayscale
-    grayscale_image = ImageOps.grayscale(enhanced_image)
-    #inverted_img = ImageOps.invert(grayscale_image)
-    
-    # hist = grayscale_image.histogram()
-    # most_common_color_index = np.argmax(hist)
-    
-    # # Get the most common color value
-    # most_common_color_value = most_common_color_index // 256
-    
-    # # Create a mask identifying pixels with the most common color
-    # mask = np.array(grayscale_image) == most_common_color_value
-    
-    # # Apply the mask to the original image to delete those pixels
-    # img_array = np.array(bigimage)
-    # img_array[mask] = [57, 255, 20] 
 
-    # Convert the modified array back to an image
-    #modified_img = Image.fromarray(img_array)
+    # Convert to greyscale, then enhance contrast 2x (paper Sec. II-A) to
+    # emphasize structural boundaries while suppressing stylistic variation
+    # (color palettes, icon/font styling) that would otherwise dominate CLIP.
+    grayscale_image = ImageOps.grayscale(bigimage)
+    enhancer = ImageEnhance.Contrast(grayscale_image)
+    enhanced_image = enhancer.enhance(2.0)
 
-    # Apply Gaussian blur
-
-    #smoothed_image = grayscale_image.filter(ImageFilter.SMOOTH)
-
-    rank_filtered_image = grayscale_image.filter(ImageFilter.RankFilter(size=3, rank=3))
-    
     with torch.no_grad():
-        big_image_features = model.encode_image(preprocess(rank_filtered_image).unsqueeze(0).to(device))
-    
+        big_image_features = model.encode_image(preprocess(enhanced_image).unsqueeze(0).to(device))
+
     big_image_embedding = big_image_features[0].cpu().numpy()
-    
+
     return big_image_embedding
     
 

@@ -102,11 +102,6 @@ def compute_centroid(points):
     normalized_areas = areas_np / total_area
     result = normalized_areas[:, None] * centroids_np
     final_centroid = np.mean(result, axis=0)
-    final_centroid = np.mean(centroids_np, axis=0)
-    # if len(Singleembeddings) > 0:
-    #     meanSingle = np.mean(Singleembeddings, axis = 0)
-    #     final_centroid = np.mean([meanSingle, final_centroid], axis = 0)
-    #     print("SINGLEE")
     print("Num Triangles: " + str(count))
     if count == 0:
         return []

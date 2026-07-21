@@ -27,18 +27,24 @@ graphCreation.py          # build element graph, extract edges
 embeddingConsolidation.py # Rips-complex / centroid consolidation
 makeCSV.py                # batch: dataset index -> per-screen embeddings CSV
 embeddingsimilarity.py    # retrieval evaluation (MRR / Hits@K)
+clusterEmbeddings.py      # KMeans-cluster a FrameData embeddings CSV vs. ground truth
+baselineEmbeddings.py     # CLIP / BERT / BLIP baseline embedders (non-FRAME)
+retrievalEval.py          # leave-one-out MRR / Hits@K over a FrameData embeddings CSV
 CaseStudyCreate.py        # aggregate metrics by screen type
 t_test.py                 # paired significance testing
 DimensionReduction.py     # PCA / LLE experiments
-pca_transformation_matrix.npy  # precomputed 140x1792 PCA matrix
-rips_*.csv                # precomputed embedding dumps (see DATA.md)
 screenshots/              # 3 sample screenshots for the smoke test
 detectors/Visual/UIED-master/  # vendored UIED detector (third-party, own LICENSE)
 run_all.sh                # end-to-end smoke test on the bundled screenshots
 Dockerfile                # CPU-only, self-contained reproducible image
 ```
 
-See **[DATA.md](DATA.md)** for the embedding dumps' schema and dataset details.
+Not committed (see `.gitignore`) — populated locally per **[DATA.md](DATA.md)**:
+`FrameData/` (bulk-processing datasets + generated embedding/cluster/retrieval
+CSVs), `pca_transformation_matrix.npy` / `pca_mean.npy` (fitted PCA transform),
+and any `rips_*.csv` / `bigrips_*.csv` dumps you generate yourself.
+
+See **[DATA.md](DATA.md)** for the embedding CSV schemas and dataset details.
 
 ---
 
@@ -87,26 +93,54 @@ the bundled sample data so the smoke test runs with zero edits.
 Embeds each screenshot in `screenshots/` end-to-end and prints the embedding
 dimensionality. This does **not** require the labeled dataset.
 
+### Embed a single screenshot
+```bash
+python3 UI_Embedding_main.py --image path/to/screenshot.jpg
+```
+Prints the embedding's dimensionality (1,792 raw) and wall-clock time.
+
+Flags:
+- `--image PATH` — screenshot to embed (default: `config.INPUT_SCREENSHOT`).
+- `--pca` — additionally reduce the embedding to `config.PCA_COMPONENTS` (116)
+  dims using the fixed PCA transform at `config.PCA_MATRIX_PATH` /
+  `PCA_MEAN_PATH` (fit once on a training split by
+  `embeddingsimilarity.fit_and_save_pca`, then reused via a dot product per the
+  paper — see DATA.md).
+- `--output PATH` — write the embedding as a JSON list of floats.
+
+### Bulk-process a dataset (FrameData/)
+Populate `FrameData/` locally per **[DATA.md](DATA.md)**, then:
+```bash
+python3 UI_Embedding_main.py --bulk-process aurora avgust enrico
+python3 UI_Embedding_main.py --baseline-process aurora,enrico bert,clip,blip
+python3 UI_Embedding_main.py --cluster-embeddings aurora
+python3 UI_Embedding_main.py --retrieval-evals FrameData/aurora_embeddings.csv
+```
+See **[DATA.md](DATA.md)** for what each flag reads/writes.
+
 ---
 
 ## Reproducing the paper
 
-The retrieval results run as a pipeline. **Important:** the committed `rips_*.csv`
-dumps reference the original dataset screenshots by absolute path, and the
-evaluation re-opens those images — so you must supply the dataset (or regenerate
-the dumps). See the caveat in **[DATA.md](DATA.md)**.
+The retrieval results run as a pipeline against your own local dataset copy —
+no embedding dumps are committed to the repo (see **[DATA.md](DATA.md)**).
 
 1. **Generate embeddings** from a dataset index CSV
    (`config.EMBEDDING_INDEX_CSV` → `config.EMBEDDINGS_OUTPUT_CSV`):
    ```bash
    python3 makeCSV.py
    ```
-   (Or skip this step and use a bundled `rips_*.csv` dump directly.)
+   Or use the `FrameData/` workflow instead: `--bulk-process` /
+   `--baseline-process` (see above and **[DATA.md](DATA.md)**).
 
 2. **Run retrieval evaluation** (`config.EMBEDDINGS_CSV` →
    `config.RESULTS_OUTPUT_CSV`); prints MRR and Hits@{1,5,10}:
    ```bash
    python3 embeddingsimilarity.py
+   ```
+   Or, for a `FrameData/*_embeddings.csv` (no train/test split column):
+   ```bash
+   python3 UI_Embedding_main.py --retrieval-evals FrameData/aurora_embeddings.csv
    ```
 
 3. **Aggregate metrics by screen type** (`config.METRICS_INPUT_CSV` →
@@ -124,8 +158,9 @@ the dumps). See the caveat in **[DATA.md](DATA.md)**.
 ---
 
 ## Data
-The four precomputed embedding dumps (RICO + Avgust) and their schema are
-documented in **[DATA.md](DATA.md)**. RICO: <https://interactionmining.org/rico>.
+Dataset layout and CSV schemas (both the `FrameData/` workflow and the legacy
+`rips_*.csv` format) are documented in **[DATA.md](DATA.md)**. RICO:
+<https://interactionmining.org/rico>.
 
 ## License & citation
 - Code: MIT (see [LICENSE](LICENSE)). The vendored UIED detector under

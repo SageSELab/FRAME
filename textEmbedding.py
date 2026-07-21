@@ -1,5 +1,6 @@
 import pytesseract
 import importlib
+import re
 import numpy as np
 import torch
 import torchvision.transforms as transforms
@@ -22,8 +23,14 @@ Congfig = importlib.import_module("detectors.Visual.UIED-master.config.CONFIG_UI
 
 
 
+def clean_text(text):
+    """Strip punctuation and non-alphanumeric characters from OCR output."""
+    return re.sub(r"[^a-zA-Z0-9\s]", "", text).strip()
+
+
 def makeTextEmbedding(image):
-    extractedText = pytesseract.image_to_string(image) # extractedText = Settings    Close 
+    extractedText = pytesseract.image_to_string(image) # extractedText = Settings    Close
+    extractedText = clean_text(extractedText)
     textEmbedding = ""
     if len(extractedText) < 5:
         extractedText = 'NO-TEXT'

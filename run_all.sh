@@ -3,9 +3,10 @@
 # FRAME end-to-end smoke test.
 #
 # Embeds each bundled screenshot with the full FRAME pipeline (UIED element
-# detection -> CLIP + BERT/OCR -> graph propagation -> consolidation) and prints
-# the resulting embedding dimensionality. This exercises the whole embedding
-# path end-to-end WITHOUT needing the labeled RICO/Avgust datasets.
+# detection -> CLIP + BERT/OCR -> graph propagation -> Rips-complex/ATE
+# consolidation) and prints the resulting embedding dimensionality. This
+# exercises the whole embedding path end-to-end WITHOUT needing the labeled
+# RICO/Avgust datasets.
 #
 # Full retrieval reproduction (MRR / Hits@K) additionally requires the source
 # dataset images — see README.md "Reproducing the paper" and DATA.md.
@@ -13,6 +14,9 @@
 # Usage:
 #   ./run_all.sh                       # run on every image in screenshots/
 #   INPUT_SCREENSHOT=path ./run_all.sh # run on a specific screenshot
+#
+# To embed a single screenshot directly, use UI_Embedding_main.py's CLI:
+#   python3 UI_Embedding_main.py --image screenshots/1531.jpg
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -24,22 +28,11 @@ if [[ -d venv ]]; then
 fi
 
 echo "===== FRAME smoke test ====="
-python3 - <<'PY'
-import glob
-import config
-from UI_Embedding_main import makeEmbedding
-
-# If the user pinned INPUT_SCREENSHOT, honor it; otherwise sweep screenshots/.
-import os
-pinned = os.environ.get("INPUT_SCREENSHOT")
-images = [config.INPUT_SCREENSHOT] if pinned else sorted(glob.glob("screenshots/*.jpg"))
-
-if not images:
-    raise SystemExit("No screenshots found to embed.")
-
-for img in images:
-    emb = makeEmbedding(img, "regular")
-    print(f"[ok] {img} -> embedding dim = {len(emb)}")
-
-print("===== done =====")
-PY
+if [[ -n "${INPUT_SCREENSHOT:-}" ]]; then
+  python3 UI_Embedding_main.py --image "$INPUT_SCREENSHOT"
+else
+  for img in screenshots/*.jpg; do
+    python3 UI_Embedding_main.py --image "$img"
+  done
+fi
+echo "===== done ====="
